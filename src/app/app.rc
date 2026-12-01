@@ -11,7 +11,7 @@ BEGIN
       VALUE "ProductName", "Griffon"
       VALUE "FileDescription", "Griffon"
       VALUE "InternalName", "Griffon"
-      VALUE "OriginalFilename", "starcapp.exe"
+      VALUE "OriginalFilename", "griffon.exe"
       VALUE "CompanyName", "Paradoxal"
       VALUE "LegalCopyright", "Based on Story Architect (c) Story Apps, GPL-3.0"
     END
