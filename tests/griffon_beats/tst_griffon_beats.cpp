@@ -19,8 +19,14 @@
 #include <interfaces/management_layer/i_document_manager.h>
 #include <interfaces/ui/i_document_view.h>
 
+#include <ui/widgets/text_edit/page/page_text_edit.h>
+
 #include <QAction>
 #include <QApplication>
+#include <QGraphicsProxyWidget>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QMap>
 #include <QPluginLoader>
 #include <QSqlDatabase>
 #include <QSqlQuery>
@@ -84,6 +90,8 @@ int main(int argc, char** argv)
     const QString pngDir = QString::fromLocal8Bit(argv[3]);
 
     QVector<QPair<QString, QByteArray>> texts;
+    QMap<QString, QByteArray> screenplays;
+    QString structure;
     {
         auto db = QSqlDatabase::addDatabase("QSQLITE", "ro");
         db.setDatabaseName(starc);
@@ -98,7 +106,42 @@ int main(int argc, char** argv)
         while (q.next()) {
             texts.append({ q.value(0).toString(), q.value(1).toByteArray() });
         }
+        //
+        // ScreenplayTextManager refuse un modèle dont le modèle d'informations n'a pas de
+        // document : on charge aussi les documents « scénario » (informations) et la structure,
+        // pour retrouver le scénario parent de chaque texte
+        //
+        q.exec("select uuid, content from documents where type = "
+               + QString::number(int(Domain::DocumentObjectType::Screenplay)));
+        while (q.next()) {
+            screenplays.insert(q.value(0).toString(), q.value(1).toByteArray());
+        }
+        q.exec("select content from documents where type = "
+               + QString::number(int(Domain::DocumentObjectType::Structure)));
+        if (q.next()) {
+            structure = QString::fromUtf8(q.value(0).toByteArray());
+        }
     }
+    //
+    // Scénario parent d'un texte : dernier élément « screenplay » qui précède le texte dans la
+    // structure
+    //
+    auto screenplayFor = [&](const QString& _textUuid) {
+        const int textPos = structure.indexOf(_textUuid);
+        QString best;
+        int bestPos = -1;
+        for (auto it = screenplays.cbegin(); it != screenplays.cend(); ++it) {
+            const int pos = structure.lastIndexOf(it.key(), textPos);
+            if (pos >= 0 && pos < textPos && pos > bestPos) {
+                bestPos = pos;
+                best = it.key();
+            }
+        }
+        if (best.isEmpty() && !screenplays.isEmpty()) {
+            best = screenplays.firstKey();
+        }
+        return best;
+    };
 
     QPluginLoader loader(pluginsDir + "/screenplaytextplugin.dll");
     const bool loaded = loader.load();
@@ -108,14 +151,20 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    ScreenplayInformationModel information;
-    ScreenplayDictionariesModel dictionaries;
     int docIndex = 0;
     for (const auto& [uuid, xml] : texts) {
         ++docIndex;
         if (!xml.contains("beat_heading")) {
             continue;
         }
+        const auto screenplayUuid = screenplayFor(uuid);
+        std::unique_ptr<Domain::DocumentObject> informationData(
+            Domain::ObjectsBuilder::createDocument({}, QUuid(screenplayUuid),
+                                                   Domain::DocumentObjectType::Screenplay,
+                                                   screenplays.value(screenplayUuid), {}));
+        ScreenplayInformationModel information;
+        information.setDocument(informationData.get());
+        ScreenplayDictionariesModel dictionaries;
         std::unique_ptr<Domain::DocumentObject> data(Domain::ObjectsBuilder::createDocument(
             {}, QUuid(uuid), Domain::DocumentObjectType::ScreenplayText, xml, {}));
         ScreenplayTextModel model;
@@ -134,11 +183,35 @@ int main(int argc, char** argv)
         w->show();
         wait(app, 2500);
 
-        QTextEdit* edit = nullptr;
-        for (auto e : w->findChildren<QTextEdit*>()) {
-            if (countBeats(e->document()).beats > 0) {
-                edit = e;
-                break;
+        //
+        // L'éditeur (PageTextEdit, pas un QTextEdit) est posé dans une QGraphicsScene via un
+        // QGraphicsProxyWidget (ScalableWrapper) : findChildren ne le voit pas directement
+        //
+        PageTextEdit* edit = nullptr;
+        auto considerEditor = [&](QWidget* _widget) {
+            if (edit != nullptr || _widget == nullptr) {
+                return;
+            }
+            QList<PageTextEdit*> candidates = _widget->findChildren<PageTextEdit*>();
+            if (auto self = qobject_cast<PageTextEdit*>(_widget)) {
+                candidates.prepend(self);
+            }
+            for (auto e : candidates) {
+                if (e->document() != nullptr && countBeats(e->document()).beats > 0) {
+                    edit = e;
+                    return;
+                }
+            }
+        };
+        considerEditor(w);
+        for (auto gv : w->findChildren<QGraphicsView*>()) {
+            if (gv->scene() == nullptr) {
+                continue;
+            }
+            for (auto item : gv->scene()->items()) {
+                if (auto proxy = qgraphicsitem_cast<QGraphicsProxyWidget*>(item)) {
+                    considerEditor(proxy->widget());
+                }
             }
         }
         QAction* beatsAction = nullptr;
