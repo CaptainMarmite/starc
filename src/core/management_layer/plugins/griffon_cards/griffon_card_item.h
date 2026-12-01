@@ -52,6 +52,12 @@ public:
                           int _filterType) const override;
 
 protected:
+    /**
+     * @brief Au survol, l'info-bulle montre le contenu complet de la scène (titre, résumé et
+     *        début du texte), que la carte ne peut afficher qu'en partie
+     */
+    void hoverEnterEvent(QGraphicsSceneHoverEvent* _event) override;
+
     void paint(QPainter* _painter, const QStyleOptionGraphicsItem* _option,
                QWidget* _widget) override;
 

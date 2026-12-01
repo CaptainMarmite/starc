@@ -42,6 +42,7 @@ GriffonCardItem::GriffonCardItem(QGraphicsItem* _parent)
     setFlag(QGraphicsItem::ItemSendsScenePositionChanges, true);
     setFlag(QGraphicsItem::ItemSendsGeometryChanges, true);
     setCacheMode(QGraphicsItem::DeviceCoordinateCache);
+    setAcceptHoverEvents(true);
 }
 
 GriffonCardItem::~GriffonCardItem() = default;
@@ -99,6 +100,46 @@ bool GriffonCardItem::isFilterAccepted(const QString& _text, bool _isCaseSensiti
         return false;
     }
     return item->isFilterAccepted(_text, _isCaseSensitive, _filterType);
+}
+
+void GriffonCardItem::hoverEnterEvent(QGraphicsSceneHoverEvent* _event)
+{
+    using namespace BusinessLayer;
+
+    QString tooltip;
+    const auto item = modelItem();
+    if (item != nullptr && item->type() == TextModelItemType::Group) {
+        const auto scene = static_cast<ScreenplayTextModelSceneItem*>(item);
+        tooltip = QStringLiteral("<b>%1</b>").arg(scene->heading().toHtmlEscaped());
+        if (!scene->title().isEmpty()) {
+            tooltip += QStringLiteral("<br/><i>%1</i>").arg(scene->title().toHtmlEscaped());
+        }
+        const auto beats = scene->beats();
+        for (const auto& beat : beats) {
+            if (!beat.trimmed().isEmpty()) {
+                tooltip += QStringLiteral("<br/>• %1").arg(beat.toHtmlEscaped());
+            }
+        }
+        constexpr int kMaxTextLength = 1200;
+        auto text = scene->text().simplified();
+        if (!text.isEmpty()) {
+            if (text.length() > kMaxTextLength) {
+                text = text.left(kMaxTextLength) + QStringLiteral("…");
+            }
+            tooltip += QStringLiteral("<p style='white-space:pre-wrap'>%1</p>")
+                           .arg(text.toHtmlEscaped());
+        }
+        tooltip = QStringLiteral("<div style='max-width:480px'>%1</div>").arg(tooltip);
+    } else if (item != nullptr && item->type() == TextModelItemType::Folder) {
+        const auto folder = static_cast<TextModelFolderItem*>(item);
+        tooltip = QStringLiteral("<b>%1</b>").arg(folder->heading().toHtmlEscaped());
+        if (!folder->description().isEmpty()) {
+            tooltip += QStringLiteral("<br/>%1").arg(folder->description().toHtmlEscaped());
+        }
+    }
+    setToolTip(tooltip);
+
+    AbstractCardItem::hoverEnterEvent(_event);
 }
 
 void GriffonCardItem::paint(QPainter* _painter, const QStyleOptionGraphicsItem* _option,
