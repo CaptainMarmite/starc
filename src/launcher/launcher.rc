@@ -1,0 +1,23 @@
+IDI_ICON1               ICON    DISCARDABLE     "../app/icon.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040004b0"
+    BEGIN
+      VALUE "ProductName", "Griffon"
+      VALUE "FileDescription", "Griffon"
+      VALUE "InternalName", "lanceur-griffon"
+      VALUE "OriginalFilename", "lanceur-griffon.exe"
+      VALUE "CompanyName", "Paradoxal"
+      VALUE "LegalCopyright", "Based on Story Architect (c) Story Apps, GPL-3.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0400, 1200
+  END
+END

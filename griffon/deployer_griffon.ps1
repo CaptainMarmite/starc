@@ -1,0 +1,68 @@
+﻿# GRIFFON : déploie la dernière compilation dans un nouveau dossier griffon-app-N et met
+# le lanceur stable à jour. Griffon (s'il est ouvert) propose alors « Mettre à jour ».
+#
+#   powershell -NoProfile -ExecutionPolicy Bypass -File deployer_griffon.ps1
+#   options : -Build <dossier _build>  -Racine <dossier des versions, I:\GRIFFON par défaut>
+#
+# Rien n'est écrasé : chaque version a son propre dossier. Pour revenir en arrière,
+# il suffit de renommer ou supprimer le dossier de la version la plus récente.
+param(
+  [string]$Build = (Join-Path $PSScriptRoot '..\src\_build'),
+  [string]$Racine = 'I:\GRIFFON'
+)
+$ErrorActionPreference = 'Stop'
+$Build = (Resolve-Path $Build).Path
+
+foreach ($f in @('griffon.exe', 'corelib.dll', 'lanceur-griffon.exe')) {
+  if (-not (Test-Path (Join-Path $Build $f))) { throw "Compilation incomplète : $f manque dans $Build" }
+}
+
+# 1. Numéro suivant
+$max = 0
+Get-ChildItem -Path $Racine -Directory | ForEach-Object {
+  if ($_.Name -match '^griffon-app(?:-(\d{1,6}))?$') {
+    $n = if ($Matches[1]) { [int]$Matches[1] } else { 1 }
+    if ($n -gt $max) { $max = $n }
+  }
+}
+$num = $max + 1
+$cible = Join-Path $Racine "griffon-app-$num"
+Write-Host "=== Déploiement de la version $num dans $cible ==="
+
+# 2. Copie, avec un marqueur posé AVANT et retiré APRÈS : tant qu'il est là, ni Griffon ni le
+#    lanceur ne considèrent ce dossier comme une version prête
+New-Item -ItemType Directory -Path $cible | Out-Null
+$marqueur = Join-Path $cible 'deploiement-en-cours.txt'
+Set-Content -Path $marqueur -Value "Copie en cours $(Get-Date -Format s)"
+robocopy $Build $cible /E /XF *.pdb *.obj *.lib *.exp *.ilk lanceur-griffon.exe deploiement-en-cours.txt /XD libs /R:2 /W:1 /NFL /NDL /NP /NJH /NJS | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Copie en échec (robocopy $LASTEXITCODE). Le dossier $cible reste marqué incomplet." }
+if (-not (Test-Path (Join-Path $cible 'griffon.exe'))) { throw "griffon.exe absent de $cible" }
+Remove-Item $marqueur
+
+# 3. Lanceur stable à la racine (il ne tourne que quelques secondes, on réessaie si besoin)
+$lanceur = Join-Path $Racine 'lanceur-griffon.exe'
+$ok = $false
+for ($i = 0; $i -lt 10 -and -not $ok; $i++) {
+  try { Copy-Item (Join-Path $Build 'lanceur-griffon.exe') $lanceur -Force; $ok = $true } catch { Start-Sleep -Seconds 1 }
+}
+if (-not $ok) { Write-Warning "Lanceur non remplacé (en cours d'utilisation ?) : l'ancien reste en place." }
+
+# 4. Raccourci GRIFFON.lnk -> lanceur (une seule fois ; il ne bougera plus ensuite)
+try {
+  $ws = New-Object -ComObject WScript.Shell
+  $lnkPath = Join-Path $Racine 'GRIFFON.lnk'
+  $lnk = $ws.CreateShortcut($lnkPath)
+  if ($lnk.TargetPath -ne $lanceur) {
+    $lnk.TargetPath = $lanceur
+    $lnk.Arguments = ''
+    $lnk.WorkingDirectory = $Racine
+    $lnk.IconLocation = "$lanceur,0"
+    $lnk.Description = 'Griffon, éditeur de scénario, par Paradoxal'
+    $lnk.Save()
+    Write-Host "Raccourci $lnkPath -> $lanceur"
+  }
+} catch {
+  Write-Warning "Raccourci non modifié ($($_.Exception.Message)). Faites-le pointer à la main sur $lanceur."
+}
+
+Write-Host "=== Version $num prête. Dans Griffon : « Mettre à jour » (proposé tout seul sous 30 s). ==="

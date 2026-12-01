@@ -143,6 +143,7 @@ DEPENDPATH += $$PWD/../3rd_party/webloader
 
 SOURCES += \
     management_layer/application_manager.cpp \
+    management_layer/griffon_updater.cpp \
     management_layer/content/account/account_manager.cpp \
     management_layer/content/export/export_manager.cpp \
     management_layer/content/import/import_manager.cpp \
@@ -242,6 +243,7 @@ SOURCES += \
 HEADERS += \
     core_global.h \
     management_layer/application_manager.h \
+    management_layer/griffon_updater.h \
     management_layer/content/account/account_manager.h \
     management_layer/content/export/export_manager.h \
     management_layer/content/import/import_manager.h \
