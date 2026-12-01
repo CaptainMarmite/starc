@@ -672,18 +672,12 @@ OnboardingNavigator::OnboardingNavigator(QWidget* _parent)
     connect(d->uiScaleSlider, &Slider::valueChanged, this, [this](int _value) {
         emit scaleFactorChanged(0.5 + static_cast<qreal>(_value) / 1000.0);
     });
-    connect(d->uiContinueButton, &Button::clicked, this, [this] {
-        if (!d->accountInfo.isValid()) {
-            setCurrentWidget(d->signInPage);
-            QTimer::singleShot(animationDuration(), this, [this] { d->signInEmail->setFocus(); });
-        } else {
-            setCurrentWidget(d->accountPage);
-            QTimer::singleShot(animationDuration(), this, [this] {
-                QTimer::singleShot(animationDuration(), this,
-                                   [this] { d->accountName->setFocus(); });
-            });
-        }
-    });
+    //
+    // GRIFFON : pas de compte Story Apps. On saute les pages de connexion et de profil
+    // (cloud STARC) et on passe directement au choix du type d'écriture.
+    //
+    connect(d->uiContinueButton, &Button::clicked, this,
+            [this] { setCurrentWidget(d->styleChoosePage); });
     //
     connect(d->signInEmail, &TextField::textChanged, this, [this] {
         d->signInEmail->clearError();
@@ -818,8 +812,11 @@ OnboardingNavigator::OnboardingNavigator(QWidget* _parent)
     connect(d->modulesNovelToggle, &Toggle::checkedChanged, this, [](bool _checked) {
         setSettingsValue(DataStorageLayer::kComponentsNovelAvailableKey, _checked);
     });
+    //
+    // GRIFFON : l'assistant IA de STARC passe par leur cloud : page sautée
+    //
     connect(d->modulesContinueButton, &Button::clicked, this,
-            [this] { setCurrentWidget(d->aiPage); });
+            [this] { setCurrentWidget(d->backupsPage); });
     //
     connect(d->aiEnabledToggle, &Toggle::checkedChanged, this, [](bool _checked) {
         setSettingsValue(DataStorageLayer::kApplicationAiAssistantEnabledKey, _checked);
@@ -827,8 +824,11 @@ OnboardingNavigator::OnboardingNavigator(QWidget* _parent)
     connect(d->aiContinueButton, &Button::clicked, this,
             [this] { setCurrentWidget(d->backupsPage); });
     //
+    //
+    // GRIFFON : la page « réseaux sociaux » de STARC est sautée : on termine l'accueil
+    //
     connect(d->backupsContinueButton, &Button::clicked, this,
-            [this] { setCurrentWidget(d->socialPage); });
+            &OnboardingNavigator::finishOnboardingRequested);
     //
     connect(d->socialTwitterButton, &IconButton::clicked, this,
             [] { QDesktopServices::openUrl(QUrl("https://twitter.com/starcapp_")); });

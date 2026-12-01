@@ -440,9 +440,9 @@ void AccountManager::setConnected(bool _connected)
 
 void AccountManager::signIn()
 {
-    d->initLoginDialog();
-    d->loginDialog->showEmailStep();
-    d->loginDialog->showDialog();
+    //
+    // GRIFFON : aucune connexion à un compte Story Apps
+    //
 }
 
 void AccountManager::setAuthorizationError(const QString& _error)
