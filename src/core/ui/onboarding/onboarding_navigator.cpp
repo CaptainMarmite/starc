@@ -109,7 +109,7 @@ public:
 
     OnboardingNavigator* q = nullptr;
 
-    ApplicationTheme selectedTheme = ApplicationTheme::Light;
+    ApplicationTheme selectedTheme = ApplicationTheme::Dark;
 
     Widget* uiPage = nullptr;
     QScrollArea* uiPageContainer = nullptr;
@@ -927,7 +927,7 @@ void OnboardingNavigator::setAccountInfo(const Domain::AccountInfo& _accountInfo
 
 void OnboardingNavigator::updateTranslations()
 {
-    d->uiTitle->setText(tr("Welcome to the Story Architect"));
+    d->uiTitle->setText(tr("Welcome to Griffon"));
     d->uiSubtitle->setText(tr("Let's configure something before start"));
     d->uiLanguage->setLabel(tr("Language"));
     if (const auto translationProgress
@@ -962,7 +962,7 @@ void OnboardingNavigator::updateTranslations()
     d->modulesTitle->setText(tr("Customize your workspace"));
     d->modulesSubtitle->setText(tr("Feel at home"));
     d->modulesDescription->setText(
-        tr("Story Architect provides tools for working with any form of writing. Choose which ones "
+        tr("Griffon provides tools for working with any form of writing. Choose which ones "
            "you plan to use:"));
     d->modulesScreenplayTitle->setText(tr("Screenplay"));
     d->modulesComicBookTitle->setText(tr("Comic book"));
@@ -997,7 +997,7 @@ void OnboardingNavigator::updateTranslations()
     d->backupsTitle->setText(tr("Before you get started"));
     d->backupsSubtitle->setText(tr("Feel our care"));
     d->backupsDescription->setText(
-        tr("You should know that Story Architect cares about the safety of your work, so the "
+        tr("You should know that Griffon cares about the safety of your work, so the "
            "app:\n\n"
            "• automatically saves changes every three seconds when there is no activity\n\n"
            "• automatically saves changes every three minutes when you are actively working\n\n"

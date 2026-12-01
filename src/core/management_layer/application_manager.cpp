@@ -1614,7 +1614,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
 {
     const auto currentProject = projectsManager->currentProject();
     if (currentProject == nullptr) {
-        applicationView->setWindowTitle("Story Architect");
+        applicationView->setWindowTitle("Griffon");
         return;
     }
 
@@ -1623,7 +1623,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
         projectsManager->currentProjectName();
     }
     applicationView->setWindowTitle(
-        QString("%1%2 (%3) - Story Architect%4")
+        QString("%1%2 (%3) - Griffon%4")
             .arg(
 #ifndef Q_OS_MAC
                 "[*]"
