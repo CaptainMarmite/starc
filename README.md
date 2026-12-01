@@ -138,7 +138,7 @@ qmake starc.pro CONFIG+=release CRASHPAD_ARCH=x64
 nmake
 ```
 
-Build products are written to `src/_build/`; the main executable is named `starcapp` (`starcapp.exe` on Windows).
+Build products are written to `src/_build/`; the main executable is named `griffon` (`griffon.exe` on Windows; `starcapp` on macOS).
 
 ### Debug build
 

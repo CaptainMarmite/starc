@@ -563,10 +563,51 @@ IDocumentManager* PluginsBuilder::plugin(const QString& _mimeType) const
     return plugin.value();
 }
 
+/**
+ * @brief GRIFFON : la bibliothèque du plugin existe-t-elle sur le disque pour ce type MIME ?
+ *        (les plugins de Story Apps issus de sous-modules privés, comme les cartes et les
+ *        statistiques, sont absents d'un build Griffon)
+ */
+static bool isPluginLibraryAvailable(const QString& _mimeType)
+{
+    const auto pluginPattern = kMimeToPlugin.value(_mimeType);
+    if (pluginPattern.isEmpty()) {
+        return true;
+    }
+
+    QDir pluginsDir(QApplication::applicationDirPath());
+#if defined(Q_OS_MAC)
+    pluginsDir.cdUp();
+#endif
+    if (!pluginsDir.cd("plugins")) {
+        return true;
+    }
+
+    const QString extensionFilter =
+#ifdef Q_OS_WIN
+        ".dll";
+#elif defined(Q_OS_LINUX)
+        ".so";
+#elif defined(Q_OS_MAC)
+        ".dylib";
+#else
+        "";
+#endif
+    return !pluginsDir.entryList({ pluginPattern + extensionFilter }, QDir::Files).isEmpty();
+}
+
 QVector<PluginsBuilder::EditorInfo> PluginsBuilder::editorsInfoFor(const QString& _documentMimeType,
                                                                    bool _isProjectRemote) const
 {
     auto editors = kDocumentToEditors.value(_documentMimeType);
+    //
+    // GRIFFON : on ne propose que les vues dont le plugin est réellement installé
+    //
+    editors.erase(std::remove_if(editors.begin(), editors.end(),
+                                 [](const auto& _editorInfo) {
+                                     return !isPluginLibraryAvailable(_editorInfo.mimeType);
+                                 }),
+                  editors.end());
     if (!_isProjectRemote) {
         editors.erase(std::remove_if(editors.begin(), editors.end(),
                                      [](const auto& _editorInfo) {

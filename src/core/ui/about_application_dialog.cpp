@@ -89,7 +89,7 @@ AboutApplicationDialog::AboutApplicationDialog(QWidget* _parent)
     : AbstractDialog(_parent)
     , d(new Implementation(this))
 {
-    setTitle("Story Architect");
+    setTitle("Griffon");
     setRejectButton(d->closeButton);
 
     int row = 0;
@@ -159,23 +159,27 @@ void AboutApplicationDialog::updateTranslations()
 
     d->versionLabel->setText(
         QString("%1 %2").arg(tr("version"), QCoreApplication::applicationVersion()));
-    d->versionLabel->setLink(
-        QUrl(d->isRussianSpeaking ? "https://starc.app/ru/blog/" : "https://starc.app/blog/"));
+    d->versionLabel->setLink(QUrl("https://github.com/CaptainMarmite/starc"));
+    //
+    // GRIFFON : crédits STARC conservés (obligation de la licence GPL-3.0)
+    //
     d->authorsLabel1->setText(
-        QString("%1 ").arg(tr("Designed, coded and crafted with love at the")));
-    d->authorsLink->setLink(
-        QUrl(d->isRussianSpeaking ? "https://storyapps.dev/ru.html" : "https://storyapps.dev/"));
+        QString("%1 ").arg(tr("Griffon is a fork of Story Architect (STARC), created by")));
+    d->authorsLink->setLink(QUrl("https://github.com/story-apps/starc"));
     d->authorsLink->setText("Story Apps");
-    d->authorsLabel2->setText(QString(" %1.").arg(tr("company")));
-    d->partnerLabel1->setText(QString("%1 ").arg(tr("The Logline Generator is powered by")));
-    d->partnerLink->setText("Immersion Screenwriting");
-    d->partnerLabel2->setText(".");
+    d->authorsLabel2->setText(QString(" %1.").arg(tr("Licensed under the GNU GPL v3")));
+    d->partnerLabel1->setVisible(false);
+    d->partnerLink->setVisible(false);
+    d->partnerLabel2->setVisible(false);
     d->descriptionLabel1->setText(
-        tr("Starc is being developed with strong authors’ involvement and support so we won’t "
-           "waste the app performance on the features you don’t need."));
-    d->descriptionLabel2->setText(
-        tr("Feel free to contact us at any point of your creative journey to share your thoughts "
-           "about the app, suggest ideas and report issues you met."));
+        tr("Griffon is a screenwriting software by Paradoxal, built on the open source "
+           "Story Architect (© Story Apps, GPL-3.0)."));
+    d->descriptionLabel2->setText(tr("Source code: https://github.com/CaptainMarmite/starc"));
+    d->twitterButton->setVisible(false);
+    d->discordButton->setVisible(false);
+    d->vkButton->setVisible(false);
+    d->telegramButton->setVisible(false);
+    d->mailButton->setVisible(false);
 
     d->closeButton->setText("Close");
 }

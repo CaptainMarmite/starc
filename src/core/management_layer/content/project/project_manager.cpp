@@ -4306,9 +4306,14 @@ void ProjectManager::storePresentation(const QUuid& _documentUuid, const QString
         const auto documentMimeType = Domain::mimeTypeFor(presentationItem->type());
         const auto editorsInfo
             = d->pluginsBuilder.editorsInfoFor(documentMimeType, d->isProjectRemote);
+        if (editorsInfo.isEmpty()) {
+            return;
+        }
         d->pluginsBuilder.initPlugin(editorsInfo.constFirst().mimeType);
         auto plugin = d->pluginsBuilder.plugin(editorsInfo.constFirst().mimeType);
-        plugin->configureModelProcessing(presentationModel);
+        if (plugin != nullptr) {
+            plugin->configureModelProcessing(presentationModel);
+        }
     }
     emit presentationModel->downloadPresentationRequested(_presentationFilePath);
 }
@@ -5533,6 +5538,23 @@ void ProjectManager::showView(const QModelIndex& _itemIndex, const QString& _vie
             = settingsValue(documentSettingsKey(sourceItem->uuid(), kCurrentViewMimeTypeKey),
                             _defaultMimeType)
                   .toString();
+    }
+    //
+    // GRIFFON : si la vue mémorisée n'existe pas dans cette version (ex. « Cartes » d'un projet
+    // créé avec STARC), on ouvre la première vue disponible du document
+    //
+    {
+        const auto availableViews = d->pluginsBuilder.editorsInfoFor(
+            Domain::mimeTypeFor(sourceItem->type()), d->isProjectRemote);
+        const bool isViewAvailable
+            = std::any_of(availableViews.begin(), availableViews.end(),
+                          [&viewMimeType](const auto& _view) { return _view.mimeType == viewMimeType; });
+        if (!isViewAvailable && !availableViews.isEmpty()) {
+            Log::warning("[ProjectManager] View is not available, falling back: requested=%1, "
+                         "fallback=%2",
+                         viewMimeType, availableViews.first().mimeType);
+            viewMimeType = availableViews.first().mimeType;
+        }
     }
     d->toolBar->setCurrentViewMimeType(viewMimeType);
 
