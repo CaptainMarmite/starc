@@ -38,7 +38,8 @@ SUBDIRS = \
     novel_text_structure \
     title_page \
     recycle_bin \
-    world_information_structure
+    world_information_structure \
+    griffon_ai
 
 exists (project_collaborators/project_collaborators.pro) {
     SUBDIRS += project_collaborators

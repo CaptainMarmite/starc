@@ -116,6 +116,10 @@ const QString kNovelStatisticsNavigatorMime = QStringLiteral("application/x-star
 const QString kMindMapMime = QStringLiteral("application/x-starc/editor/mind_map/mind_map");
 const QString kImagesGalleryMime = QStringLiteral("application/x-starc/editor/images/images-gallery");
 const QString kPresentationMime = QStringLiteral("application/x-starc/view/presentation");
+//
+// GRIFFON
+//
+const QString kGriffonAiMime = QStringLiteral("application/x-starc/editor/griffon/ai");
 
 /**
  * @brief Карта соотвествия майм-типов редактора к навигатору
@@ -246,6 +250,7 @@ const QHash<QString, QVector<PluginsBuilder::EditorInfo>> kDocumentToEditors
  */
 const QHash<QString, QString> kMimeToPlugin
     = { { kProjectInformationMime, "*projectinformationplugin*" },
+        { kGriffonAiMime, "*griffonaiplugin*" },
         { kProjectParametersMime, "*projectparametersplugin*" },
         { kProjectCollaboratorsMime, "*projectcollaboratorsplugin*" },
         //

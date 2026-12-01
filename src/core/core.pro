@@ -39,6 +39,11 @@ LIBSDIR = ../_build/libs
 INCLUDEPATH += ..
 
 #
+# GRIFFON : Crashpad peut être désactivé avec "qmake CONFIG+=no_crashpad"
+# (évite d'installer depot_tools/Chromium pour un build local)
+#
+!CONFIG(no_crashpad) {
+#
 # Подключаем Crashpad
 #
 LIBS += -L$$LIBSDIR/ -lcrashpad_paths
@@ -113,6 +118,10 @@ win32 {
 linux {
     QMAKE_POST_LINK += "mkdir -p $$DESTDIR/../crashpad"
     QMAKE_POST_LINK += " && cp $$CRASHPAD_HANDLER_SRC $$DESTDIR/../crashpad/crashpad_handler"
+}
+} else {
+    DEFINES += STARC_NO_CRASHPAD
+    message("GRIFFON: building without Crashpad (CONFIG+=no_crashpad)")
 }
 #
 
