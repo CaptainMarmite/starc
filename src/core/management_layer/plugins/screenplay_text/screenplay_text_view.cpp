@@ -1894,7 +1894,11 @@ void ScreenplayTextView::loadViewSettings()
     const auto isFastFormatPanelVisible
         = settingsValue(kIsFastFormatPanelVisibleKey, false).toBool();
     d->toolbar->setFastFormatPanelVisible(isFastFormatPanelVisible);
-    const auto isBeatsVisible = settingsValue(kIsBeatsVisibleKey, false).toBool();
+    //
+    // GRIFFON : les temps forts (beats) sont affichés par défaut : les projets venant de STARC
+    // y stockent souvent l'essentiel du texte
+    //
+    const auto isBeatsVisible = settingsValue(kIsBeatsVisibleKey, true).toBool();
     d->toolbar->setBeatsVisible(isBeatsVisible);
     const auto isSceneParametersVisible
         = settingsValue(kIsSceneParametersVisibleKey, false).toBool();
