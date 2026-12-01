@@ -699,43 +699,10 @@ void ApplicationManager::Implementation::initDockMenu()
 void ApplicationManager::Implementation::sendStartupStatistics()
 {
     //
-    // Сформируем uuid для приложения, по которому будем идентифицировать данного пользователя
+    // GRIFFON : aucune statistique ni télémétrie n'est envoyée.
+    // (STARC envoyait ici un identifiant d'appareil, la version, la langue et le système
+    // à telemetry.storyapps.dev à chaque démarrage.)
     //
-    auto deviceUuidValue = settingsValue(DataStorageLayer::kDeviceUuidKey).toUuid();
-    if (deviceUuidValue.isNull()) {
-        deviceUuidValue = QUuid::createUuid();
-        setSettingsValue(DataStorageLayer::kDeviceUuidKey, deviceUuidValue);
-    }
-
-    //
-    // Построим ссылку, чтобы учитывать запрос на проверку обновлений
-    //
-    auto loader = new NetworkRequest;
-    QObject::connect(loader, &NetworkRequest::finished, loader, &NetworkRequest::deleteLater);
-    //
-    loader->setRequestMethod(NetworkRequestMethod::Post);
-    QJsonObject data;
-    data["device_uuid"] = deviceUuidValue.toString();
-    data["application_name"] = QApplication::applicationName();
-    data["application_version"] = QApplication::applicationVersion();
-    data["application_language"] = QLocale::languageToString(QLocale().language());
-    data["system_type"] =
-#ifdef Q_OS_WIN
-        "windows"
-#elif defined Q_OS_LINUX
-        "linux"
-#elif defined Q_OS_MAC
-        "mac"
-#else
-        QSysInfo::kernelType()
-#endif
-        ;
-    data["system_name"] = QSysInfo::prettyProductName();
-    data["system_language"] = QLocale::languageToString(QLocale::system().language());
-    data["action_name"] = "startup";
-    data["action_content"] = QString();
-    loader->setRawRequestData(QJsonDocument(data).toJson(), "application/json");
-    loader->loadAsync("https://telemetry.storyapps.dev/");
 }
 
 void ApplicationManager::Implementation::sendCrashInfo()
@@ -1614,7 +1581,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
 {
     const auto currentProject = projectsManager->currentProject();
     if (currentProject == nullptr) {
-        applicationView->setWindowTitle("Story Architect");
+        applicationView->setWindowTitle("Griffon");
         return;
     }
 
@@ -1623,7 +1590,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
         projectsManager->currentProjectName();
     }
     applicationView->setWindowTitle(
-        QString("%1%2 (%3) - Story Architect%4")
+        QString("%1%2 (%3) - Griffon%4")
             .arg(
 #ifndef Q_OS_MAC
                 "[*]"

@@ -2646,22 +2646,25 @@ DesignSystem::Color DesignSystem::color(ApplicationTheme _forTheme)
     }
 
     case Ui::ApplicationTheme::Dark: {
-        primary = "#323740";
-        accent = "#5796ff";
-        background = "#272b34";
-        surface = "#22262e";
-        error = "#ff4e4e";
+        //
+        // GRIFFON : palette sombre ambre reprise du prototype (style.css)
+        //
+        primary = "#191922"; // panneaux
+        accent = "#d4a24e"; // ambre
+        background = "#0e0e12"; // fond principal et éditeur
+        surface = "#14141b"; // fond secondaire
+        error = "#e5594f";
         shadow = [] {
             QColor color = "#000000";
             color.setAlphaF(0.68);
             return color;
         }();
-        onPrimary = "#ffffff";
-        onAccent = "#f8f8f2";
-        onBackground = "#f8f8f2";
-        onSurface = "#f8f8f2";
-        onError = "#f8f8f2";
-        onShadow = "#f8f8f2";
+        onPrimary = "#d8d8e0";
+        onAccent = "#0e0e12"; // texte sombre sur ambre
+        onBackground = "#d8d8e0";
+        onSurface = "#d8d8e0";
+        onError = "#0e0e12";
+        onShadow = "#d8d8e0";
         break;
     }
 
