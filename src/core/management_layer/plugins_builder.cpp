@@ -263,10 +263,11 @@ const QHash<QString, QString> kMimeToPlugin
         { kScreenplayTitlePageEditorMime, "*titlepageplugin*" },
         { kScreenplayTreatmentEditorMime, "*screenplaytreatmentplugin*" },
         { kScreenplayTreatmentNavigatorMime, "*screenplaytreatmentstructureplugin*" },
-        { kScreenplayTreatmentCardsMime, "*screenplaycardsplugin*" },
+        // GRIFFON : les cartes du scénario sont fournies par le module griffon_cards
+        { kScreenplayTreatmentCardsMime, "*griffoncardsplugin*" },
         { kScreenplayTextEditorMime, "*screenplaytextplugin*" },
         { kScreenplayTextNavigatorMime, "*screenplaytextstructureplugin*" },
-        { kScreenplayTextCardsMime, "*screenplaycardsplugin*" },
+        { kScreenplayTextCardsMime, "*griffoncardsplugin*" },
         { kScreenplayTextTimelineMime, "*screenplaytimelineplugin*" },
         { kScreenplayTextBreakdownMime, "*screenplaybreakdownplugin*" },
         { kScreenplayBreakdownNavigatorMime, "*screenplaybreakdownstructureplugin*" },
