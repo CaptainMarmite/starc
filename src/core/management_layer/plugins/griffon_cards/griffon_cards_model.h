@@ -66,6 +66,15 @@ public:
                         TextModelItem* _parent);
 
     /**
+     * @brief Annuler le dernier déplacement fait depuis les cartes par le déplacement inverse
+     * @return false si ce n'est pas possible (le texte a changé depuis, ou aucun déplacement) :
+     *         l'appelant utilise alors l'annulation standard du modèle
+     * @note L'annulation standard de STARC rejoue des patchs diff-match-patch sur tout le XML,
+     *       ce qui peut figer l'application quand plusieurs déplacements sont annulés de suite
+     */
+    bool undoLastMove();
+
+    /**
      * @brief Empreinte du contenu textuel complet du scénario (sans les blocs de correction
      *        générés automatiquement), utilisée pour vérifier qu'un déplacement ne perd rien
      */
@@ -82,6 +91,13 @@ private:
      * @brief Recharger les cartes depuis le modèle, après la fin du traitement en cours
      */
     void scheduleRefresh();
+
+    /**
+     * @brief Déplacement sécurisé ; _isUndo : retour exact à une position d'origine, sans
+     *        correction de la position ni mémorisation dans l'historique
+     */
+    bool moveItemImpl(TextModelItem* _item, TextModelItem* _afterSibling, TextModelItem* _parent,
+                      bool _isUndo);
 
     class Implementation;
     QScopedPointer<Implementation> d;

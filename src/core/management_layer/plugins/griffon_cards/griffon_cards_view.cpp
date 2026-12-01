@@ -285,7 +285,14 @@ GriffonCardsView::GriffonCardsView(QWidget* _parent)
         d->setParametersVisible(true);
     });
     connect(d->cardsView, &CardsGraphicsView::undoPressed, this, [this] {
-        if (!d->model.isNull() && !d->isReadOnly) {
+        if (d->model.isNull() || d->isReadOnly) {
+            return;
+        }
+        //
+        // Les déplacements de cartes s'annulent par un déplacement inverse (rapide et sûr) ;
+        // tout le reste passe par l'annulation standard
+        //
+        if (!d->cardsModel->undoLastMove()) {
             d->model->undo();
         }
     });

@@ -103,6 +103,30 @@ QByteArray hashOf(const QVector<QByteArray>& _paragraphs)
  * @brief Empreinte ordonnée d'un sous-arbre : le contenu de la carte déplacée doit rester
  *        strictement identique, dans le même ordre
  */
+/**
+ * @brief Chemin d'un élément depuis la racine (numéros de ligne successifs)
+ */
+QVector<int> pathOf(TextModelItem* _item)
+{
+    QVector<int> path;
+    for (auto item = _item; item != nullptr && item->parent() != nullptr; item = item->parent()) {
+        path.prepend(item->parent()->rowOfChild(item));
+    }
+    return path;
+}
+
+TextModelItem* itemAtPath(TextModelItem* _root, const QVector<int>& _path)
+{
+    auto item = _root;
+    for (const auto row : _path) {
+        if (item == nullptr || row < 0 || row >= item->childCount()) {
+            return nullptr;
+        }
+        item = item->childAt(row);
+    }
+    return item;
+}
+
 QByteArray orderedFingerprint(TextModelItem* _item)
 {
     QVector<QByteArray> paragraphs;
@@ -123,6 +147,18 @@ public:
      *        modèle pendant le déplacement)
      */
     bool isMoving = false;
+
+    /**
+     * @brief Historique des déplacements faits depuis les cartes, pour les annuler par un
+     *        déplacement inverse (voir undoLastMove)
+     */
+    struct MoveRecord {
+        QVector<int> itemPath;
+        QVector<int> parentPath;
+        int afterRow = -1;
+        QByteArray contentHashAfter;
+    };
+    QVector<MoveRecord> moves;
 };
 
 
@@ -149,6 +185,7 @@ void GriffonCardsModel::setTextModel(ScreenplayTextModel* _model)
     }
 
     d->textModel = _model;
+    d->moves.clear();
     setSourceModel(_model);
 }
 
@@ -231,6 +268,49 @@ void GriffonCardsModel::scheduleRefresh()
 bool GriffonCardsModel::moveItemSafely(TextModelItem* _item, TextModelItem* _afterSibling,
                                        TextModelItem* _parent)
 {
+    return moveItemImpl(_item, _afterSibling, _parent, false);
+}
+
+bool GriffonCardsModel::undoLastMove()
+{
+    if (d->textModel.isNull() || d->moves.isEmpty()) {
+        return false;
+    }
+
+    //
+    // On n'annule par déplacement inverse que si le texte n'a pas changé depuis le dernier
+    // déplacement (sinon les chemins mémorisés ne sont plus fiables) : dans ce cas on laisse la
+    // main à l'annulation standard
+    //
+    const auto record = d->moves.takeLast();
+    if (d->textModel->contentHash() != record.contentHashAfter) {
+        d->moves.clear();
+        return false;
+    }
+
+    auto rootItem = d->textModel->itemForIndex({});
+    auto item = itemAtPath(rootItem, record.itemPath);
+    auto parent = itemAtPath(rootItem, record.parentPath);
+    auto afterSibling = record.afterRow >= 0 && parent != nullptr && record.afterRow < parent->childCount()
+        ? parent->childAt(record.afterRow)
+        : nullptr;
+    if (item == nullptr || parent == nullptr || (record.afterRow >= 0 && afterSibling == nullptr)) {
+        d->moves.clear();
+        return false;
+    }
+
+    const auto isUndone = moveItemImpl(item, afterSibling, parent, true);
+    if (isUndone) {
+        scheduleRefresh();
+    } else {
+        d->moves.clear();
+    }
+    return isUndone;
+}
+
+bool GriffonCardsModel::moveItemImpl(TextModelItem* _item, TextModelItem* _afterSibling,
+                                     TextModelItem* _parent, bool _isUndo)
+{
     auto reject = [this](const QString& _reason) {
         Log::warning("[GriffonCards] Move rejected: %1", _reason);
         emit moveRejected(_reason);
@@ -274,6 +354,9 @@ bool GriffonCardsModel::moveItemSafely(TextModelItem* _item, TextModelItem* _aft
     //     on reste toujours entre les deux
     //
     const bool isRootParent = _parent == rootItem;
+    //
+    // NB : pour une annulation on revient à la position d'origine exacte, sans correction
+    //
     TextModelItem* header = nullptr;
     TextModelItem* footer = nullptr;
     if (!isRootParent && _parent->childCount() > 0) {
@@ -284,10 +367,10 @@ bool GriffonCardsModel::moveItemSafely(TextModelItem* _item, TextModelItem* _aft
             footer = _parent->childAt(_parent->childCount() - 1);
         }
     }
-    if (_afterSibling == nullptr && header != nullptr) {
+    if (!_isUndo && _afterSibling == nullptr && header != nullptr) {
         _afterSibling = header;
     }
-    if (_afterSibling != nullptr && _afterSibling == footer) {
+    if (!_isUndo && _afterSibling != nullptr && _afterSibling == footer) {
         //
         // ... on se place juste avant le pied
         //
@@ -311,7 +394,7 @@ bool GriffonCardsModel::moveItemSafely(TextModelItem* _item, TextModelItem* _aft
         }
         return nullptr;
     };
-    for (auto next = nextSiblingOf(_afterSibling);
+    for (auto next = _isUndo ? nullptr : nextSiblingOf(_afterSibling);
          next != nullptr && next != footer && isNonCardSibling(next);
          next = nextSiblingOf(_afterSibling)) {
         _afterSibling = next;
@@ -340,9 +423,12 @@ bool GriffonCardsModel::moveItemSafely(TextModelItem* _item, TextModelItem* _aft
     // 4. Déplacement isolé dans sa propre étape d'annulation
     //
     QScopedValueRollback<bool> movingGuard(d->isMoving, true);
+    const auto originalParent = _item->parent();
+    const int originalRow = originalParent->rowOfChild(_item);
+    const auto originalAfterSibling = originalRow > 0 ? originalParent->childAt(originalRow - 1)
+                                                      : nullptr;
     d->textModel->saveChanges();
     d->textModel->moveItem(_item, _afterSibling, _parent);
-    d->textModel->saveChanges();
 
     //
     // 5. Vérification : le moindre écart et on revient en arrière
@@ -358,9 +444,43 @@ bool GriffonCardsModel::moveItemSafely(TextModelItem* _item, TextModelItem* _aft
                       "reverting",
                       isDocumentIntact ? QStringLiteral("ok") : QStringLiteral("changed"),
                       isItemIntact ? QStringLiteral("ok") : QStringLiteral("changed"));
-        d->textModel->undo();
+        //
+        // Retour en arrière : d'abord par le déplacement inverse (les éléments n'ont pas été
+        // recréés), et seulement si ça ne suffit pas par l'annulation standard
+        //
+        if (_item->parent() != nullptr) {
+            d->textModel->moveItem(_item, originalAfterSibling, originalParent);
+        }
+        QVector<QByteArray> paragraphsReverted;
+        collectParagraphs(d->textModel->itemForIndex({}), paragraphsReverted);
+        std::sort(paragraphsReverted.begin(), paragraphsReverted.end());
+        if (hashOf(paragraphsReverted) != documentFingerprintBefore) {
+            d->textModel->saveChanges();
+            d->textModel->undo();
+        }
+        d->textModel->saveChanges();
+        d->moves.clear();
         return reject(QCoreApplication::translate(
             "GriffonCards", "The move was cancelled to protect your text."));
+    }
+    d->textModel->saveChanges();
+
+    //
+    // 6. Mémoriser de quoi annuler ce déplacement par un déplacement inverse
+    //
+    if (!_isUndo) {
+        Implementation::MoveRecord record;
+        record.itemPath = pathOf(_item);
+        record.parentPath = pathOf(originalParent);
+        record.afterRow = originalAfterSibling != nullptr
+            ? originalParent->rowOfChild(originalAfterSibling)
+            : -1;
+        record.contentHashAfter = d->textModel->contentHash();
+        d->moves.append(record);
+        constexpr int kMaxMoves = 100;
+        if (d->moves.size() > kMaxMoves) {
+            d->moves.removeFirst();
+        }
     }
 
     return true;
