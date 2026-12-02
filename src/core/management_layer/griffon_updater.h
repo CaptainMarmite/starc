@@ -37,6 +37,12 @@ public:
     static bool isCompleteDeployment(const QString& _dirPath);
 
     /**
+     * @brief Version de Griffon déposée dans un dossier (fichier griffon-version.txt écrit par
+     *        deployer_griffon.ps1), vide si inconnue
+     */
+    static QString deploymentVersion(const QString& _dirPath);
+
+    /**
      * @brief Information sur une mise à jour disponible
      */
     struct Update {
@@ -44,6 +50,7 @@ public:
         int currentNumber = -1;
         int newNumber = -1;
         QString newDirPath;
+        QString newVersion; // lu dans griffon-version.txt, sinon « n° <N> »
         QString launcherPath;
     };
 

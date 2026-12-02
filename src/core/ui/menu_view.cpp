@@ -1,6 +1,7 @@
 #include "menu_view.h"
 
 #include "about_application_dialog.h"
+#include <core/griffon_version.h>
 #include "notifications/credits_view.h"
 #include "notifications/release_view.h"
 #include "notifications/subscription_view.h"
@@ -587,8 +588,9 @@ void MenuView::updateTranslations()
     d->writingSprint->setToolTip(tr("Show writing sprint timer"));
     d->notifications->setToolTip(tr("Show notifications"));
 
-    d->appVersion->setText(
-        QString("%1 %2").arg(tr("Version"), QCoreApplication::applicationVersion()));
+    d->appVersion->setText(QString::fromUtf8("Version %1 (base STARC %2)")
+                               .arg(QStringLiteral(GRIFFON_VERSION),
+                                    QCoreApplication::applicationVersion()));
     d->aboutApp->setText(tr("About"));
 
     d->notificationsBackButton->setToolTip(tr("Back to main menu"));

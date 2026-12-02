@@ -244,6 +244,7 @@ HEADERS += \
     core_global.h \
     management_layer/application_manager.h \
     management_layer/griffon_updater.h \
+    griffon_version.h \
     management_layer/content/account/account_manager.h \
     management_layer/content/export/export_manager.h \
     management_layer/content/import/import_manager.h \

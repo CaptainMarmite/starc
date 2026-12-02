@@ -15,6 +15,7 @@
 #include "crashpad_paths.h"
 #endif
 #include "griffon_updater.h"
+#include <core/griffon_version.h>
 #include "plugins_builder.h"
 
 #ifdef CLOUD_SERVICE_MANAGER
@@ -680,7 +681,7 @@ void ApplicationManager::Implementation::initLogging()
 #endif
     QApplication::setApplicationVersion(applicationVersion);
 
-    Log::info("[ApplicationManager] %1 version %2, %3, %4", QApplication::applicationName(),
+    Log::info("[ApplicationManager] Griffon " GRIFFON_VERSION ", %1 version %2, %3, %4", QApplication::applicationName(),
               QApplication::applicationVersion(), QSysInfo().prettyProductName(),
               QSysInfo().currentCpuArchitecture());
 }
@@ -1210,7 +1211,7 @@ void ApplicationManager::Implementation::checkGriffonUpdate()
     }
 
     menuView->setUpdateAvailable(
-        true, QString::fromUtf8("Mettre à jour Griffon (version %1)").arg(update.newNumber));
+        true, QString::fromUtf8("Mettre à jour Griffon (version %1)").arg(update.newVersion));
 
     //
     // On ne propose qu'une fois chaque nouvelle version, et seulement quand l'appli est prête
@@ -1241,8 +1242,7 @@ void ApplicationManager::Implementation::offerGriffonUpdate()
                           "rouvrira tout seul sur la nouvelle version.\n\n"
                           "Vous pourrez aussi le faire plus tard depuis le menu : "
                           "« Mettre à jour Griffon ».")
-            .arg(update.newNumber)
-            .arg(update.currentNumber),
+            .arg(update.newVersion, QStringLiteral(GRIFFON_VERSION)),
         { { kLaterButtonId, QString::fromUtf8("Plus tard"), Dialog::RejectButton },
           { kUpdateButtonId, QString::fromUtf8("Mettre à jour maintenant"),
             Dialog::AcceptButton } });
@@ -1719,7 +1719,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
 {
     const auto currentProject = projectsManager->currentProject();
     if (currentProject == nullptr) {
-        applicationView->setWindowTitle("Griffon");
+        applicationView->setWindowTitle(QStringLiteral("Griffon " GRIFFON_VERSION));
         return;
     }
 
@@ -1728,7 +1728,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
         projectsManager->currentProjectName();
     }
     applicationView->setWindowTitle(
-        QString("%1%2 (%3) - Griffon%4")
+        QString("%1%2 (%3) - Griffon " GRIFFON_VERSION "%4")
             .arg(
 #ifndef Q_OS_MAC
                 "[*]"

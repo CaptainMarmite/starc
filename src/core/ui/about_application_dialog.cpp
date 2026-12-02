@@ -1,5 +1,6 @@
 #include "about_application_dialog.h"
 
+#include <core/griffon_version.h>
 #include <ui/design_system/design_system.h>
 #include <ui/layouts/flow_layout/flow_layout.h>
 #include <ui/widgets/button/button.h>
@@ -157,8 +158,9 @@ void AboutApplicationDialog::updateTranslations()
     d->discordButton->setVisible(!d->isRussianSpeaking);
     d->vkButton->setVisible(d->isRussianSpeaking);
 
-    d->versionLabel->setText(
-        QString("%1 %2").arg(tr("version"), QCoreApplication::applicationVersion()));
+    d->versionLabel->setText(QString::fromUtf8("version %1 (base STARC %2)")
+                                 .arg(QStringLiteral(GRIFFON_VERSION),
+                                      QCoreApplication::applicationVersion()));
     d->versionLabel->setLink(QUrl("https://github.com/CaptainMarmite/starc"));
     //
     // GRIFFON : crédits STARC conservés (obligation de la licence GPL-3.0)

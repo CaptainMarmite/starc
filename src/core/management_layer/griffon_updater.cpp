@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
@@ -43,6 +44,17 @@ bool GriffonUpdater::isCompleteDeployment(const QString& _dirPath)
         && !QFileInfo::exists(dir.filePath(kDeploymentInProgressFileName));
 }
 
+QString GriffonUpdater::deploymentVersion(const QString& _dirPath)
+{
+    QFile file(QDir(_dirPath).filePath(QStringLiteral("griffon-version.txt")));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const auto version = QString::fromUtf8(file.read(64)).trimmed();
+    static const QRegularExpression kRx(QStringLiteral("^[0-9][0-9A-Za-z.\\-]{0,30}$"));
+    return kRx.match(version).hasMatch() ? version : QString();
+}
+
 GriffonUpdater::Update GriffonUpdater::findUpdate(const QString& _appDirPath)
 {
     Update update;
@@ -77,6 +89,12 @@ GriffonUpdater::Update GriffonUpdater::findUpdate(const QString& _appDirPath)
     }
 
     update.isAvailable = update.newNumber > update.currentNumber;
+    if (update.isAvailable) {
+        update.newVersion = deploymentVersion(update.newDirPath);
+        if (update.newVersion.isEmpty()) {
+            update.newVersion = QStringLiteral("n° %1").arg(update.newNumber);
+        }
+    }
     update.launcherPath = launcher.absoluteFilePath();
     return update;
 }
