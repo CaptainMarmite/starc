@@ -52,6 +52,8 @@ robocopy $Build $cible /E /XF *.pdb *.obj *.lib *.exp *.ilk lanceur-griffon.exe 
 if ($LASTEXITCODE -ge 8) { throw "Copie en échec (robocopy $LASTEXITCODE). Le dossier $cible reste marqué incomplet." }
 if (-not (Test-Path (Join-Path $cible 'griffon.exe'))) { throw "griffon.exe absent de $cible" }
 [IO.File]::WriteAllText((Join-Path $cible 'griffon-version.txt'), $version)
+Copy-Item (Join-Path $PSScriptRoot 'MENTIONS_LEGALES.txt') $cible -Force
+Copy-Item (Join-Path $PSScriptRoot '..\LICENSE') (Join-Path $cible 'LICENSE.txt') -Force
 Remove-Item $marqueur
 
 # 3. Lanceur stable à la racine (il ne tourne que quelques secondes, on réessaie si besoin)

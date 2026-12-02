@@ -1,0 +1,10 @@
+Griffon, logiciel d'écriture de scénario, par Paradoxal.
+
+Griffon est un logiciel libre dérivé de Story Architect (https://github.com/story-apps/starc),
+© Story Apps Inc. et ses contributeurs. Il est distribué sous la licence GNU General Public
+License version 3 (voir LICENSE, à côté de ce fichier), sans aucune garantie.
+
+Code source de Griffon : https://github.com/CaptainMarmite/starc
+
+Le format des fichiers de projet (.starc) reste celui de Story Architect, pour que les projets
+s'ouvrent dans les deux logiciels.

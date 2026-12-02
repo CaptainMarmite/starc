@@ -588,9 +588,7 @@ void MenuView::updateTranslations()
     d->writingSprint->setToolTip(tr("Show writing sprint timer"));
     d->notifications->setToolTip(tr("Show notifications"));
 
-    d->appVersion->setText(QString::fromUtf8("Version %1 (base STARC %2)")
-                               .arg(QStringLiteral(GRIFFON_VERSION),
-                                    QCoreApplication::applicationVersion()));
+    d->appVersion->setText(QStringLiteral("Version " GRIFFON_VERSION));
     d->aboutApp->setText(tr("About"));
 
     d->notificationsBackButton->setToolTip(tr("Back to main menu"));

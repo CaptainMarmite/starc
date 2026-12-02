@@ -956,7 +956,7 @@ void OnboardingNavigator::updateTranslations()
     d->accountChangeAvatarButton->setText(tr("Change avatar"));
     d->accountName->setLabel(tr("Your name"));
     d->accountDescription->setLabel(tr("Your bio"));
-    d->accountSubscription->setText(tr("I want to receive STARC news"));
+    d->accountSubscription->setText(QString::fromUtf8("Recevoir les nouvelles de Griffon"));
     d->accountContinueButton->setText(tr("Continue"));
 
     d->modulesTitle->setText(tr("Customize your workspace"));
@@ -974,8 +974,7 @@ void OnboardingNavigator::updateTranslations()
     d->styleChooseTitle->setText(tr("Customize your work environment"));
     d->styleChooseSubtitle->setText(tr("Feel at home"));
     d->styleChooseDescription->setText(
-        tr("We'll help you get used to STARC by leveraging your experience with other "
-           "applications."));
+        QString::fromUtf8("Griffon s'adapte à vos habitudes prises dans d'autres logiciels."));
     d->styleChooseContinueButton->setText(tr("Continue"));
     d->styleChooseComboBox->setLabel(tr("Application"));
     d->styleChooseActivateTitle->setText(tr("Adapt the interface and workflow"));

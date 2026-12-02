@@ -2505,12 +2505,13 @@ void ApplicationManager::Implementation::goToEditCurrentProject(bool _afterProje
             const auto projectFileSuffix = QFileInfo(currentProject->path()).suffix().toUpper();
             informationDialog->showDialog(
                 tr("Do you want continue to use .%1 file format?").arg(projectFileSuffix),
-                tr("Some project data cannot be saved in .%1 format. We recommend you to use Story "
-                   "Architect .%2 format so all the project data will be saved properly.")
+                QString::fromUtf8("Certaines données du projet ne peuvent pas être enregistrées "
+                                  "au format .%1. Utilisez le format Griffon (.%2) pour que tout "
+                                  "le projet soit enregistré correctement.")
                     .arg(projectFileSuffix.toUpper(), ExtensionHelper::starc().toUpper()),
                 { { kNeverAskAgainButtonId, tr("Never ask again"), Dialog::NormalButton },
                   { kKeepButtonId, tr("Keep .%1").arg(projectFileSuffix), Dialog::RejectButton },
-                  { kYesButtonId, tr("Switch to .STARC"), Dialog::AcceptButton } });
+                  { kYesButtonId, QString::fromUtf8("Utiliser le format Griffon"), Dialog::AcceptButton } });
             QObject::connect(informationDialog, &Dialog::finished, informationDialog,
                              [this, informationDialog, kNeverAskAgainButtonId,
                               kKeepButtonId](const Dialog::ButtonInfo& _buttonInfo) {

@@ -27,6 +27,6 @@ Déployer une compilation : `powershell -NoProfile -ExecutionPolicy Bypass -File
 
 Le numéro de Griffon (ex. `0.8`) est dans `src/core/griffon_version.h` (`GRIFFON_VERSION`).
 **L'incrémenter avant chaque version livrée** : le déploiement refuse de déposer deux fois le même
-numéro. Il est affiché dans le menu (« Version 0.8 (base STARC 0.8.5) »), le titre de la fenêtre,
+numéro. Il est affiché dans le menu (« Version 0.9 »), le titre de la fenêtre,
 « À propos » et la fenêtre de mise à jour. Il est écrit dans `griffon-version.txt` de chaque dossier.
 `QApplication::applicationVersion()` reste celui de STARC (enregistré dans les projets).

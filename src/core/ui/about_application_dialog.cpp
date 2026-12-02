@@ -158,25 +158,23 @@ void AboutApplicationDialog::updateTranslations()
     d->discordButton->setVisible(!d->isRussianSpeaking);
     d->vkButton->setVisible(d->isRussianSpeaking);
 
-    d->versionLabel->setText(QString::fromUtf8("version %1 (base STARC %2)")
-                                 .arg(QStringLiteral(GRIFFON_VERSION),
-                                      QCoreApplication::applicationVersion()));
+    d->versionLabel->setText(QStringLiteral("version " GRIFFON_VERSION));
     d->versionLabel->setLink(QUrl("https://github.com/CaptainMarmite/starc"));
     //
-    // GRIFFON : crédits STARC conservés (obligation de la licence GPL-3.0)
+    // GRIFFON : mention légale minimale exigée par la licence GPL-3.0 (code d'origine de
+    // Story Apps), gardée discrète ici ; le détail est dans MENTIONS_LEGALES.txt
     //
-    d->authorsLabel1->setText(
-        QString("%1 ").arg(tr("Griffon is a fork of Story Architect (STARC), created by")));
+    d->authorsLabel1->setText(QString::fromUtf8("Contient du code libre de "));
     d->authorsLink->setLink(QUrl("https://github.com/story-apps/starc"));
     d->authorsLink->setText("Story Apps");
-    d->authorsLabel2->setText(QString(" %1.").arg(tr("Licensed under the GNU GPL v3")));
+    d->authorsLabel2->setText(QString::fromUtf8(", licence GNU GPL v3."));
     d->partnerLabel1->setVisible(false);
     d->partnerLink->setVisible(false);
     d->partnerLabel2->setVisible(false);
     d->descriptionLabel1->setText(
-        tr("Griffon is a screenwriting software by Paradoxal, built on the open source "
-           "Story Architect (© Story Apps, GPL-3.0)."));
-    d->descriptionLabel2->setText(tr("Source code: https://github.com/CaptainMarmite/starc"));
+        QString::fromUtf8("Griffon, logiciel d'écriture de scénario, par Paradoxal."));
+    d->descriptionLabel2->setText(
+        QString::fromUtf8("Code source : https://github.com/CaptainMarmite/starc"));
     d->twitterButton->setVisible(false);
     d->discordButton->setVisible(false);
     d->vkButton->setVisible(false);

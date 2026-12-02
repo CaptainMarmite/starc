@@ -11,4 +11,4 @@
 // fichiers de projet enregistrent ce dernier, il ne faut pas le changer pour rester compatible
 // avec Story Architect.
 //
-#define GRIFFON_VERSION "0.8"
+#define GRIFFON_VERSION "0.9"
