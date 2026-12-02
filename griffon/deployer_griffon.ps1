@@ -4,8 +4,9 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File deployer_griffon.ps1
 #   options : -Build <dossier _build>  -Racine <dossier des versions, I:\GRIFFON par défaut>
 #
-# Rien n'est écrasé : chaque version a son propre dossier. Pour revenir en arrière,
-# il suffit de renommer ou supprimer le dossier de la version la plus récente.
+# Rien n'est écrasé : chaque version a son propre dossier. Seules les 2 dernières sont gardées
+# (sauf une version encore ouverte). Pour revenir en arrière, renommer ou supprimer le dossier
+# de la version la plus récente.
 param(
   [string]$Build = (Join-Path $PSScriptRoot '..\src\_build'),
   [string]$Racine = 'I:\GRIFFON'
@@ -69,6 +70,31 @@ foreach ($lnkPath in $raccourcis) {
     Write-Host "Raccourci $lnkPath -> $lanceur"
   } catch {
     Write-Warning "Raccourci $lnkPath non modifié ($($_.Exception.Message)). Faites-le pointer à la main sur $lanceur."
+  }
+}
+
+# 5. Ménage : on ne garde que les 2 dernières versions (la nouvelle et la précédente, pour
+#    revenir en arrière). Une version encore ouverte n'est jamais supprimée : elle le sera au
+#    déploiement suivant.
+$garder = 2
+$ouverts = @(Get-CimInstance Win32_Process -Filter "Name='griffon.exe'" -ErrorAction SilentlyContinue |
+  ForEach-Object { $_.ExecutablePath } | Where-Object { $_ })
+$versions = @(Get-ChildItem -Path $Racine -Directory | ForEach-Object {
+  if ($_.Name -match '^griffon-app(?:-(\d{1,6}))?$') {
+    [pscustomobject]@{ N = $(if ($Matches[1]) { [int]$Matches[1] } else { 1 }); Dir = $_ }
+  }
+} | Sort-Object N -Descending)
+foreach ($v in ($versions | Select-Object -Skip $garder)) {
+  $chemin = $v.Dir.FullName
+  if ($ouverts | Where-Object { $_ -like "$chemin\*" }) {
+    Write-Host "Ancienne version gardée pour l'instant (Griffon y est ouvert) : $chemin"
+    continue
+  }
+  try {
+    Remove-Item -LiteralPath $chemin -Recurse -Force
+    Write-Host "Ancienne version supprimée : $chemin"
+  } catch {
+    Write-Warning "Impossible de supprimer $chemin ($($_.Exception.Message))"
   }
 }
 

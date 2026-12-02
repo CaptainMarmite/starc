@@ -15,7 +15,8 @@ I:\GRIFFON\griffon-app-7\        la version suivante
 - « Mettre à jour » : Griffon enregistre (et annule tout si l'enregistrement échoue), démarre
   `lanceur-griffon.exe --attendre <pid> <projet>`, se ferme ; le lanceur attend la fermeture
   puis ouvre la nouvelle version sur le même projet.
-- Aucun fichier n'est écrasé : l'ancienne version reste là. Retour arrière = renommer le
+- Aucun fichier n'est écrasé : l'ancienne version reste là. Le déploiement ne garde que les
+  2 dernières versions (~165 Mo chacune) et ne supprime jamais une version encore ouverte. Retour arrière = renommer le
   dossier le plus récent (par ex. `griffon-app-7` en `ancien-7`).
 - Griffon lancé depuis un autre dossier (ex. `src\_build`) ne propose jamais de mise à jour.
 
