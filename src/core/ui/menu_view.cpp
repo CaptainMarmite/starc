@@ -1,6 +1,7 @@
 #include "menu_view.h"
 
 #include "about_application_dialog.h"
+#include <core/griffon_version.h>
 #include "notifications/credits_view.h"
 #include "notifications/release_view.h"
 #include "notifications/subscription_view.h"
@@ -56,6 +57,7 @@ public:
     QAction* importProject = nullptr;
     QAction* fullScreen = nullptr;
     QAction* settings = nullptr;
+    QAction* updateApplication = nullptr;
     QAction* aboutApplicationAction = nullptr;
 
     QAction* writingStatistics = nullptr;
@@ -98,6 +100,7 @@ MenuView::Implementation::Implementation(MenuView* _parent)
     , importProject(new QAction)
     , fullScreen(new QAction)
     , settings(new QAction)
+    , updateApplication(new QAction)
     , aboutApplicationAction(new QAction)
     , writingStatistics(new QAction)
     , writingSprint(new QAction)
@@ -131,6 +134,7 @@ MenuView::Implementation::Implementation(MenuView* _parent)
         drawer->addAction(exportCurrentDocument);
         drawer->addAction(fullScreen);
         drawer->addAction(settings);
+        drawer->addAction(updateApplication);
 
         drawer->setAccountActions({
             writingStatistics,
@@ -185,6 +189,15 @@ MenuView::Implementation::Implementation(MenuView* _parent)
         settings->setCheckable(false);
         settings->setVisible(true);
         settings->setSeparator(true);
+        //
+        // GRIFFON : « Mettre à jour Griffon », visible seulement quand une version plus récente
+        // a été déposée à côté de celle qui tourne (voir GriffonUpdater)
+        //
+        updateApplication->setIconText(u8"\U000F06B0");
+        updateApplication->setCheckable(false);
+        updateApplication->setVisible(false);
+        updateApplication->setSeparator(true);
+        updateApplication->setText(QString::fromUtf8("Mettre à jour Griffon"));
 
         QActionGroup* actions = new QActionGroup(_parent);
         actions->addAction(projects);
@@ -276,6 +289,7 @@ MenuView::MenuView(QWidget* _parent)
             &MenuView::exportCurrentDocumentPressed);
     connect(d->fullScreen, &QAction::triggered, this, &MenuView::fullscreenPressed);
     connect(d->settings, &QAction::triggered, this, &MenuView::settingsPressed);
+    connect(d->updateApplication, &QAction::triggered, this, &MenuView::updateApplicationPressed);
     //
     connect(d->writingStatistics, &QAction::triggered, this, &MenuView::writingStatisticsPressed);
     connect(d->writingSprint, &QAction::triggered, this, &MenuView::writingSprintPressed);
@@ -303,6 +317,7 @@ MenuView::MenuView(QWidget* _parent)
     connect(this, &MenuView::exportCurrentDocumentPressed, this, &MenuView::closeMenu);
     connect(this, &MenuView::fullscreenPressed, this, &MenuView::closeMenu);
     connect(this, &MenuView::settingsPressed, this, &MenuView::closeMenu);
+    connect(this, &MenuView::updateApplicationPressed, this, &MenuView::closeMenu);
     connect(this, &MenuView::helpPressed, this, &MenuView::closeMenu);
     //
     connect(this, &MenuView::writingStatisticsPressed, this, &MenuView::closeMenu);
@@ -361,6 +376,14 @@ void MenuView::setAccountName(const QString& _name)
 void MenuView::setAccountEmail(const QString& _email)
 {
     d->drawer->setAccountEmail(_email);
+}
+
+void MenuView::setUpdateAvailable(bool _available, const QString& _text)
+{
+    d->updateApplication->setVisible(_available);
+    if (!_text.isEmpty()) {
+        d->updateApplication->setText(_text);
+    }
 }
 
 void MenuView::setSignInVisible(bool _visible)
@@ -565,8 +588,7 @@ void MenuView::updateTranslations()
     d->writingSprint->setToolTip(tr("Show writing sprint timer"));
     d->notifications->setToolTip(tr("Show notifications"));
 
-    d->appVersion->setText(
-        QString("%1 %2").arg(tr("Version"), QCoreApplication::applicationVersion()));
+    d->appVersion->setText(QStringLiteral("Version " GRIFFON_VERSION));
     d->aboutApp->setText(tr("About"));
 
     d->notificationsBackButton->setToolTip(tr("Back to main menu"));

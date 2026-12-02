@@ -38,6 +38,11 @@ public:
     void setSignInVisible(bool _visible);
 
     /**
+     * @brief GRIFFON : afficher le menu « Mettre à jour Griffon » (texte facultatif)
+     */
+    void setUpdateAvailable(bool _available, const QString& _text = {});
+
+    /**
      * @brief Пометить пункт меню проектов выделенным
      */
     void checkProjects();
@@ -178,6 +183,11 @@ signals:
      * @brief Нажат пункт меню "Настройки"
      */
     void settingsPressed();
+
+    /**
+     * @brief GRIFFON : clic sur le menu « Mettre à jour Griffon »
+     */
+    void updateApplicationPressed();
 
     /**
      * @brief Нажат пункт меню "Справка"

@@ -14,6 +14,8 @@
 #ifndef STARC_NO_CRASHPAD
 #include "crashpad_paths.h"
 #endif
+#include "griffon_updater.h"
+#include <core/griffon_version.h>
 #include "plugins_builder.h"
 
 #ifdef CLOUD_SERVICE_MANAGER
@@ -207,6 +209,21 @@ public:
      * @brief Предложить обновиться до последней версии
      */
     void askUpdateToLatestVersion();
+
+    /**
+     * @brief GRIFFON : chercher une version plus récente déposée à côté de celle-ci
+     */
+    void checkGriffonUpdate();
+
+    /**
+     * @brief GRIFFON : proposer la mise à jour (une fois par nouvelle version)
+     */
+    void offerGriffonUpdate();
+
+    /**
+     * @brief GRIFFON : enregistrer, lancer le lanceur, fermer Griffon
+     */
+    void applyGriffonUpdate();
 
     /**
      * @brief Настроить параметры автосохранения
@@ -446,6 +463,12 @@ public:
     QTimer autosaveTimer;
 
     /**
+     * @brief GRIFFON : vérification périodique des nouvelles versions
+     */
+    QTimer griffonUpdateTimer;
+    int griffonOfferedUpdateNumber = -1;
+
+    /**
      * @brief Дата и время последней активности пользователя
      */
     QDateTime lastActivityDateTime;
@@ -658,7 +681,7 @@ void ApplicationManager::Implementation::initLogging()
 #endif
     QApplication::setApplicationVersion(applicationVersion);
 
-    Log::info("[ApplicationManager] %1 version %2, %3, %4", QApplication::applicationName(),
+    Log::info("[ApplicationManager] Griffon " GRIFFON_VERSION ", %1 version %2, %3, %4", QApplication::applicationName(),
               QApplication::applicationVersion(), QSysInfo().prettyProductName(),
               QSysInfo().currentCpuArchitecture());
 }
@@ -1179,6 +1202,121 @@ void ApplicationManager::Implementation::askUpdateToLatestVersion()
     QObject::connect(dialog, &Dialog::disappeared, dialog, &Dialog::deleteLater);
 }
 
+void ApplicationManager::Implementation::checkGriffonUpdate()
+{
+    const auto update = GriffonUpdater::findUpdate(QCoreApplication::applicationDirPath());
+    if (!update.isAvailable) {
+        menuView->setUpdateAvailable(false);
+        return;
+    }
+
+    menuView->setUpdateAvailable(
+        true, QString::fromUtf8("Mettre à jour Griffon (version %1)").arg(update.newVersion));
+
+    //
+    // On ne propose qu'une fois chaque nouvelle version, et seulement quand l'appli est prête
+    //
+    if (update.newNumber != griffonOfferedUpdateNumber && state == ApplicationState::Working) {
+        griffonOfferedUpdateNumber = update.newNumber;
+        offerGriffonUpdate();
+    }
+}
+
+void ApplicationManager::Implementation::offerGriffonUpdate()
+{
+    const auto update = GriffonUpdater::findUpdate(QCoreApplication::applicationDirPath());
+    if (!update.isAvailable) {
+        return;
+    }
+
+    Log::info("[ApplicationManager] Griffon update available: %1 -> %2",
+              QString::number(update.currentNumber), QString::number(update.newNumber));
+
+    auto dialog = new Dialog(applicationView);
+    const int kLaterButtonId = 0;
+    const int kUpdateButtonId = 1;
+    dialog->showDialog(
+        QString::fromUtf8("Nouvelle version de Griffon"),
+        QString::fromUtf8("La version %1 de Griffon est prête (vous utilisez la version %2).\n\n"
+                          "Votre travail sera enregistré, puis Griffon se fermera et se "
+                          "rouvrira tout seul sur la nouvelle version.\n\n"
+                          "Vous pourrez aussi le faire plus tard depuis le menu : "
+                          "« Mettre à jour Griffon ».")
+            .arg(update.newVersion, QStringLiteral(GRIFFON_VERSION)),
+        { { kLaterButtonId, QString::fromUtf8("Plus tard"), Dialog::RejectButton },
+          { kUpdateButtonId, QString::fromUtf8("Mettre à jour maintenant"),
+            Dialog::AcceptButton } });
+    QObject::connect(dialog, &Dialog::finished, dialog,
+                     [this, dialog, kUpdateButtonId](const Dialog::ButtonInfo& _buttonInfo) {
+                         dialog->hideDialog();
+                         if (_buttonInfo.id == kUpdateButtonId) {
+                             applyGriffonUpdate();
+                         }
+                     });
+    QObject::connect(dialog, &Dialog::disappeared, dialog, &Dialog::deleteLater);
+}
+
+void ApplicationManager::Implementation::applyGriffonUpdate()
+{
+    const auto update = GriffonUpdater::findUpdate(QCoreApplication::applicationDirPath());
+    if (!update.isAvailable) {
+        menuView->setUpdateAvailable(false);
+        StandardDialog::information(applicationView, {},
+                                    QString::fromUtf8("Aucune nouvelle version de Griffon n'est "
+                                                      "disponible pour le moment."));
+        return;
+    }
+
+    if (state != ApplicationState::Working) {
+        return;
+    }
+
+    //
+    // 1. Enregistrer : on ne ferme JAMAIS Griffon avec des modifications non enregistrées
+    //
+    if (applicationView->isWindowModified()) {
+        Log::info("[ApplicationManager] Saving before Griffon update");
+        saveChanges();
+    }
+    if (applicationView->isWindowModified()) {
+        Log::warning("[ApplicationManager] Griffon update cancelled: changes are not saved");
+        if (!DatabaseLayer::Database::hasError()) {
+            StandardDialog::information(
+                applicationView, QString::fromUtf8("Mise à jour annulée"),
+                QString::fromUtf8("Griffon n'a pas pu enregistrer votre travail, il reste donc "
+                                  "ouvert. Enregistrez puis réessayez la mise à jour."));
+        }
+        return;
+    }
+
+    //
+    // 2. Démarrer le lanceur, qui attend la fermeture de Griffon et rouvre la nouvelle version
+    //    sur le même projet
+    //
+    QString projectPath;
+    const auto currentProject = projectsManager->currentProject();
+    if (currentProject != nullptr && currentProject->isLocal()) {
+        projectPath = currentProject->path();
+    }
+    if (!GriffonUpdater::startLauncher(update, projectPath)) {
+        Log::warning("[ApplicationManager] Griffon update cancelled: can't start %1",
+                     update.launcherPath);
+        StandardDialog::information(
+            applicationView, QString::fromUtf8("Mise à jour annulée"),
+            QString::fromUtf8("Le lanceur de Griffon n'a pas pu démarrer :\n%1\n\n"
+                              "Griffon reste ouvert, rien n'a été modifié.")
+                .arg(QDir::toNativeSeparators(update.launcherPath)));
+        return;
+    }
+
+    //
+    // 3. Fermer Griffon normalement (le projet est fermé, les réglages enregistrés)
+    //
+    Log::info("[ApplicationManager] Closing for Griffon update %1 -> %2",
+              QString::number(update.currentNumber), QString::number(update.newNumber));
+    exit();
+}
+
 void ApplicationManager::Implementation::configureAutoSave()
 {
     Log::info("[ApplicationManager] Configure autosaving");
@@ -1581,7 +1719,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
 {
     const auto currentProject = projectsManager->currentProject();
     if (currentProject == nullptr) {
-        applicationView->setWindowTitle("Griffon");
+        applicationView->setWindowTitle(QStringLiteral("Griffon " GRIFFON_VERSION));
         return;
     }
 
@@ -1590,7 +1728,7 @@ void ApplicationManager::Implementation::updateWindowTitle(const QString& _proje
         projectsManager->currentProjectName();
     }
     applicationView->setWindowTitle(
-        QString("%1%2 (%3) - Griffon%4")
+        QString("%1%2 (%3) - Griffon " GRIFFON_VERSION "%4")
             .arg(
 #ifndef Q_OS_MAC
                 "[*]"
@@ -2367,12 +2505,13 @@ void ApplicationManager::Implementation::goToEditCurrentProject(bool _afterProje
             const auto projectFileSuffix = QFileInfo(currentProject->path()).suffix().toUpper();
             informationDialog->showDialog(
                 tr("Do you want continue to use .%1 file format?").arg(projectFileSuffix),
-                tr("Some project data cannot be saved in .%1 format. We recommend you to use Story "
-                   "Architect .%2 format so all the project data will be saved properly.")
+                QString::fromUtf8("Certaines données du projet ne peuvent pas être enregistrées "
+                                  "au format .%1. Utilisez le format Griffon (.%2) pour que tout "
+                                  "le projet soit enregistré correctement.")
                     .arg(projectFileSuffix.toUpper(), ExtensionHelper::starc().toUpper()),
                 { { kNeverAskAgainButtonId, tr("Never ask again"), Dialog::NormalButton },
                   { kKeepButtonId, tr("Keep .%1").arg(projectFileSuffix), Dialog::RejectButton },
-                  { kYesButtonId, tr("Switch to .STARC"), Dialog::AcceptButton } });
+                  { kYesButtonId, QString::fromUtf8("Utiliser le format Griffon"), Dialog::AcceptButton } });
             QObject::connect(informationDialog, &Dialog::finished, informationDialog,
                              [this, informationDialog, kNeverAskAgainButtonId,
                               kKeepButtonId](const Dialog::ButtonInfo& _buttonInfo) {
@@ -3033,6 +3172,14 @@ void ApplicationManager::exec(const QString& _fileToOpenPath)
             // Переводим состояние приложение в рабочий режим
             //
             d->state = ApplicationState::Working;
+
+            //
+            // GRIFFON : surveiller l'arrivée d'une nouvelle version (toutes les 30 secondes)
+            //
+            connect(&d->griffonUpdateTimer, &QTimer::timeout, this,
+                    [this] { d->checkGriffonUpdate(); });
+            d->griffonUpdateTimer.start(std::chrono::seconds{ 30 });
+            d->checkGriffonUpdate();
         },
         Qt::QueuedConnection);
 }
@@ -3203,6 +3350,8 @@ void ApplicationManager::initConnections()
             [this] { d->exportCurrentDocument(); });
     connect(d->menuView, &Ui::MenuView::fullscreenPressed, this, [this] { d->toggleFullScreen(); });
     connect(d->menuView, &Ui::MenuView::settingsPressed, this, [this] { d->showSettings(); });
+    connect(d->menuView, &Ui::MenuView::updateApplicationPressed, this,
+            [this] { d->applyGriffonUpdate(); });
     //
     connect(d->menuView, &Ui::MenuView::writingStatisticsPressed, this, [this] {
 #ifdef CLOUD_SERVICE_MANAGER

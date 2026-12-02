@@ -1291,6 +1291,17 @@ void TextDocument::setModel(BusinessLayer::TextModel* _model, bool _canChangeMod
     }
 }
 
+void TextDocument::forceFullCorrection()
+{
+    if (d->corrector.isNull()) {
+        return;
+    }
+
+    d->corrector->invalidateLastContent();
+    d->corrector->planCorrection(0, 0, characterCount());
+    d->tryToCorrectDocument();
+}
+
 TextModel* TextDocument::model() const
 {
     return d->model;

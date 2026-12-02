@@ -11,6 +11,11 @@ SUBDIRS += \
     # starcservices \
     # starctools \
 
+#
+# GRIFFON : lanceur stable (lanceur-griffon.exe), Windows seulement
+#
+win32: SUBDIRS += launcher
+
 CONFIG += ordered
 
 HEADERS += \

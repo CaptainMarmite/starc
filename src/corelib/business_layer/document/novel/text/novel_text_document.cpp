@@ -104,6 +104,13 @@ void NovelTextDocument::setBeatsVisible(bool _visible)
 
     d->isBeatsVisible = _visible;
 
+    //
+    // GRIFFON : le texte ne change pas, seul l'affichage des beats change. Le correcteur
+    // ignorait donc la demande (même hash de contenu) et les beats restaient repliés.
+    // On force une correction complète pour recalculer la visibilité de chaque bloc.
+    //
+    forceFullCorrection();
+
     emit contentsChange(0, 0, 0);
     emit contentsChanged();
 }

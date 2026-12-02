@@ -65,6 +65,13 @@ public:
      */
     void makePlannedCorrection(const QByteArray& _contentHash);
 
+    /**
+     * @brief GRIFFON : oublier le hash du dernier contenu corrigé, pour que la prochaine
+     *        correction planifiée s'exécute même si le texte n'a pas changé (ex. on affiche
+     *        ou masque les beats : seule la visibilité des blocs change, pas le contenu)
+     */
+    void invalidateLastContent();
+
 protected:
     /**
      * @brief Реализация установки параметров корректировки
