@@ -47,12 +47,19 @@ for ($i = 0; $i -lt 10 -and -not $ok; $i++) {
 }
 if (-not $ok) { Write-Warning "Lanceur non remplacé (en cours d'utilisation ?) : l'ancien reste en place." }
 
-# 4. Raccourci GRIFFON.lnk -> lanceur (une seule fois ; il ne bougera plus ensuite)
-try {
-  $ws = New-Object -ComObject WScript.Shell
-  $lnkPath = Join-Path $Racine 'GRIFFON.lnk'
-  $lnk = $ws.CreateShortcut($lnkPath)
-  if ($lnk.TargetPath -ne $lanceur) {
+# 4. Raccourcis GRIFFON (dossier des versions + Bureau) -> lanceur. Une fois faits, ils ne
+#    bougent plus. On ne touche qu'aux raccourcis qui visent déjà Griffon.
+$ws = New-Object -ComObject WScript.Shell
+$raccourcis = @(Join-Path $Racine 'GRIFFON.lnk')
+$bureau = [Environment]::GetFolderPath('Desktop')
+if ($bureau) { $raccourcis += Get-ChildItem -Path $bureau -Filter '*.lnk' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } }
+foreach ($lnkPath in $raccourcis) {
+  try {
+    $existe = Test-Path $lnkPath
+    $lnk = $ws.CreateShortcut($lnkPath)
+    $vise = $lnk.TargetPath
+    $estGriffon = (-not $existe) -or ($vise -like "$Racine\griffon-app*\griffon.exe") -or ($vise -eq $lanceur)
+    if (-not $estGriffon -or $vise -eq $lanceur) { continue }
     $lnk.TargetPath = $lanceur
     $lnk.Arguments = ''
     $lnk.WorkingDirectory = $Racine
@@ -60,9 +67,9 @@ try {
     $lnk.Description = 'Griffon, éditeur de scénario, par Paradoxal'
     $lnk.Save()
     Write-Host "Raccourci $lnkPath -> $lanceur"
+  } catch {
+    Write-Warning "Raccourci $lnkPath non modifié ($($_.Exception.Message)). Faites-le pointer à la main sur $lanceur."
   }
-} catch {
-  Write-Warning "Raccourci non modifié ($($_.Exception.Message)). Faites-le pointer à la main sur $lanceur."
 }
 
 Write-Host "=== Version $num prête. Dans Griffon : « Mettre à jour » (proposé tout seul sous 30 s). ==="
