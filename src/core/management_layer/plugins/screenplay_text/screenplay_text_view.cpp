@@ -1898,6 +1898,14 @@ void ScreenplayTextView::loadViewSettings()
     // GRIFFON : les temps forts (beats) sont affichés par défaut : les projets venant de STARC
     // y stockent souvent l'essentiel du texte
     //
+    // ... et pour les installations qui avaient déjà enregistré « beats masqués » avant ce
+    //     changement, on les réaffiche une seule fois (l'utilisateur peut ensuite les masquer)
+    //
+    const QString kBeatsVisibleResetKey = kSettingsKey + "/griffon-beats-visible-reset-done";
+    if (!settingsValue(kBeatsVisibleResetKey, false).toBool()) {
+        setSettingsValue(kIsBeatsVisibleKey, true);
+        setSettingsValue(kBeatsVisibleResetKey, true);
+    }
     const auto isBeatsVisible = settingsValue(kIsBeatsVisibleKey, true).toBool();
     d->toolbar->setBeatsVisible(isBeatsVisible);
     const auto isSceneParametersVisible
