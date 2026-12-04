@@ -162,6 +162,12 @@ protected:
     void setCorrector(AbstractTextCorrector* _corrector);
 
     /**
+     * @brief GRIFFON : forcer la correction de tout le document (visibilité des blocs, etc.),
+     *        même si son contenu n'a pas changé
+     */
+    void forceFullCorrection();
+
+    /**
      * @brief Интерфейс для обработки сброса модели
      */
     virtual void processModelReset();

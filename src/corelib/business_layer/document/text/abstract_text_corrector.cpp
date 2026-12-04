@@ -176,6 +176,11 @@ void AbstractTextCorrector::planCorrection(int _position, int _charsRemoved, int
     }
 }
 
+void AbstractTextCorrector::invalidateLastContent()
+{
+    d->lastContent = {};
+}
+
 void AbstractTextCorrector::makePlannedCorrection(const QByteArray& _contentHash)
 {
     //
